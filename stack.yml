@@ -1,0 +1,114 @@
+version: "3.8"
+
+# Docker Swarm stack – Feladatkezelő
+# Telepítés:  docker stack deploy -c stack.yml projekt
+# FONTOS: a stack deploy NEM buildel, ezért csak "image:" hivatkozások szerepelnek.
+#         Az image-eket előbb a scripts/build_push.sh tölti fel a Docker Hubra.
+
+services:
+
+  # 1) FRONTEND – Nginx: webes felület + fordított proxy a backend felé.
+  #    Ez az EGYETLEN publikált port (8080).
+  frontend:
+    image: lizicskazsolt/taskapp-frontend:1.0
+    ports:
+      - target: 80
+        published: 8080
+        protocol: tcp
+        mode: ingress
+    networks:
+      - appnet
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+        delay: 5s
+      update_config:
+        parallelism: 1
+        delay: 5s
+        order: start-first
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
+
+  # 2) BACKEND – Flask REST API, állapotmentes -> skálázható (2+ replika).
+  #    Nincs publikált portja, csak az overlay hálózaton érhető el ("backend" néven).
+  backend:
+    image: lizicskazsolt/taskapp-backend:1.0
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: tasks
+      DB_USER: appuser
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    networks:
+      - appnet
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+        delay: 5s
+      update_config:
+        parallelism: 1
+        delay: 5s
+        order: start-first
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+
+  # 3) ADATBÁZIS – PostgreSQL, állapottartó -> 1 replika, tartós volume-mal.
+  #    Nincs publikált portja. A jelszót Docker secretből olvassa.
+  db:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_DB: tasks
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    networks:
+      - appnet
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser -d tasks"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager   # a volume ezen a node-on van
+      restart_policy:
+        condition: any
+        delay: 5s
+
+networks:
+  appnet:
+    driver: overlay
+    attachable: true
+
+volumes:
+  dbdata:
+
+secrets:
+  db_password:
+    external: true   # előtte: scripts/create_secret.sh

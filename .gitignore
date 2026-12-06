@@ -1,0 +1,17 @@
+# Titkok – SOHA ne kerüljenek a repóba
+.env
+*.secret
+db_password*
+secrets/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Egyéb
+*.log
+teszt_kimenet.txt
+cloudflared.deb
+.DS_Store
+Thumbs.db
