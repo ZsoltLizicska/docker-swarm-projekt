@@ -151,7 +151,6 @@ Az összes kötelező teszt egy szkripttel végigfuttatható (lépésenként meg
 | Perzisztencia | `docker rm -f <db konténer>` | új DB-konténer, a feladatok megmaradnak |
 | Külső elérés | TryCloudflare URL mobilnetről | a felület betölt, adat rögzíthető |
 
-**Teszteredmények:** *(ide kerülnek a képernyőképek / parancskimenetek)*
 
 ## 7. Biztonság
 
