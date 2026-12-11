@@ -1,8 +1,8 @@
 # Feladatkezelő – Docker Swarm projekt
 
-**Tárgy:** Felhőszámítás / Cloud Computing – Docker Swarm projektfeladat
+- **Tárgy:** Felhőszámítás / Cloud Computing – Docker Swarm projektfeladat
 - **Készítette:** Lizicska Zsolt
-**Nyilvános URL:** `https://<AKTUÁLIS-CÍM>.trycloudflare.com` *(a bemutató előtt frissítendő)*
+- **Nyilvános URL:** `https://<AKTUÁLIS-CÍM>.trycloudflare.com` *(a bemutató előtt frissítendő)*
 
 ## 1. Az alkalmazás célja
 
